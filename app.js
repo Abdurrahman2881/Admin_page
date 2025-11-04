@@ -25,6 +25,33 @@ app.get("/", (req, res) => {
   );
 });
 
+app.get("/produk/tambah", (req, res) => {
+  res.render("tambah-produk");
+});
+
+app.post("/produk/tambah", (req, res) => {
+  const { nama, harga, stok } = req.body;
+
+  db.query(
+    "INSERT INTO produk (nama, harga) VALUES (?, ?)",
+    [nama, harga],
+    (err, result) => {
+      if (err) throw err;
+
+      const id_produk = result.insertId;
+
+      db.query(
+        "INSERT INTO stock_produk (id_produk, stok) VALUES (?, ?)",
+        [id_produk, stok],
+        (err) => {
+          if (err) throw err;
+          res.redirect("/");
+        }
+      );
+    }
+  );
+});
+
 app.post("/beli", (req, res) => {
   const { id_produk, jumlah } = req.body;
   db.query(
@@ -35,7 +62,6 @@ app.post("/beli", (req, res) => {
       const harga = result[0].harga;
       const total = harga * jumlah;
 
-      // kurangi stok
       db.query("UPDATE stock_produk SET stok = stok - ? WHERE id_produk = ?", [
         jumlah,
         id_produk,
@@ -49,6 +75,30 @@ app.post("/beli", (req, res) => {
           res.redirect("/");
         }
       );
+    }
+  );
+});
+
+app.get("/stok", (req, res) => {
+  db.query(
+    "SELECT stock_produk.id, produk.nama, stock_produk.stok FROM stock_produk JOIN produk ON stock_produk.id_produk = produk.id",
+    (err, stock) => {
+      if (err) throw err;
+      res.render("update-stok", { stock });
+    }
+  );
+});
+
+app.post("/stok/update/:id", (req, res) => {
+  const id = req.params.id;
+  const { stok } = req.body;
+
+  db.query(
+    "UPDATE stock_produk SET stok = ? WHERE id = ?",
+    [stok, id],
+    (err) => {
+      if (err) throw err;
+      res.redirect("/stok");
     }
   );
 });
@@ -72,6 +122,30 @@ app.get("/cancel/:id", (req, res) => {
       (err) => {
         if (err) throw err;
         res.redirect("/");
+      }
+    );
+  });
+});
+
+app.get("/delete/:id", (req, res) => {
+  const id = req.params.id;
+
+  db.query("SELECT * FROM pembelian WHERE id = ?", [id], (err, rows) => {
+    if (err) throw err;
+    if (rows.length === 0) return res.redirect("/");
+
+    const pembelian = rows[0];
+
+    db.query(
+      "UPDATE stock_produk SET stok = stok + ? WHERE id_produk = ?",
+      [pembelian.jumlah, pembelian.id_produk],
+      (err) => {
+        if (err) throw err;
+
+        db.query("DELETE FROM pembelian WHERE id = ?", [id], (err) => {
+          if (err) throw err;
+          res.redirect("/");
+        });
       }
     );
   });

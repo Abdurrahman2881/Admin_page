@@ -3,8 +3,8 @@ const mysql = require("mysql2");
 const conn = mysql.createConnection({
   host: "localhost",
   user: "root",
-  password: "",
-  database: "admin_toko",
+  password: "anakama28~!@",
+  database: "admin_page",
 });
 
 conn.connect((err) => {
